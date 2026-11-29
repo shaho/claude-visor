@@ -24,14 +24,15 @@ export function bar(
     filled > 0
       ? style.paint(thresholdColor(pct, seg), g.filled.repeat(filled))
       : "";
-  const empty =
-    filled < cells ? style.dim(g.empty.repeat(cells - filled)) : "";
+  const empty = filled < cells ? style.dim(g.empty.repeat(cells - filled)) : "";
   return style.dim(g.barOpen) + full + empty + style.dim(g.barClose);
 }
 
 export function emptyBar(cells: number, style: Style): string {
   const g = style.glyphs;
   return (
-    style.dim(g.barOpen) + style.dim(g.empty.repeat(cells)) + style.dim(g.barClose)
+    style.dim(g.barOpen) +
+    style.dim(g.empty.repeat(cells)) +
+    style.dim(g.barClose)
   );
 }

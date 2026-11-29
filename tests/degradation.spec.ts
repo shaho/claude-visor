@@ -31,7 +31,10 @@ function render(env: Deps["env"]): Promise<string> {
 describe("width ladder", () => {
   test("full-segment line fits 80 and 120 columns, measured without ANSI", async () => {
     for (const cols of [80, 120]) {
-      const out = await render({ COLUMNS: String(cols), COLORTERM: "truecolor" });
+      const out = await render({
+        COLUMNS: String(cols),
+        COLORTERM: "truecolor",
+      });
       expect(visibleLength(out)).toBeLessThanOrEqual(cols);
     }
   });
@@ -40,7 +43,16 @@ describe("width ladder", () => {
     const text = strip(
       await render({ COLUMNS: "120", COLORTERM: "truecolor" }),
     );
-    for (const piece of ["Fable 5", "∴", "43%", "5h 62%", "7d 31%", "main", "claude-visor", "$4.12"]) {
+    for (const piece of [
+      "Fable 5",
+      "∴",
+      "43%",
+      "5h 62%",
+      "7d 31%",
+      "main",
+      "claude-visor",
+      "$4.12",
+    ]) {
       expect(text).toContain(piece);
     }
   });

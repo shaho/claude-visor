@@ -2,5 +2,8 @@
   "name": "claude-visor",
   "description": "HUD for Claude Code: dense main statusline plus per-agent gauge rows, rendered from official stdin data only.",
   "version": "0.3.1",
-  "author": { "name": "Shaho Toofani" }
+  "author": {
+    "name": "Shaho Toofani"
+  },
+  "types": "./types/index.d.ts"
 }

@@ -46,9 +46,7 @@ describe("todo line end to end", () => {
   test("missing dir, all-completed, and absent session_id hide the line", async () => {
     for (const sess of ["sess-nope", "sess-done"]) {
       const payload = await payloadWith(sess);
-      const v0 = await main(
-        deps(payload, { CLAUDE_VISOR_NO_TRANSCRIPT: "1" }),
-      );
+      const v0 = await main(deps(payload, { CLAUDE_VISOR_NO_TRANSCRIPT: "1" }));
       const out = await main(deps(payload));
       expect(out.split("\n")).toHaveLength(1);
       expect(out).toBe(v0);
@@ -81,7 +79,10 @@ describe("todo line end to end", () => {
 
 describe("readTodos", () => {
   test("skips bad JSON files and finds first in-progress by numeric order", () => {
-    const state = readTodos(nodeFs, join(HOME, ".claude", "tasks", "sess-mixed"));
+    const state = readTodos(
+      nodeFs,
+      join(HOME, ".claude", "tasks", "sess-mixed"),
+    );
     expect(state).toEqual({
       done: 2,
       total: 5,

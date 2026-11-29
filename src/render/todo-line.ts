@@ -15,8 +15,7 @@ export function renderTodoLine(
   if (todos.total === 0 || todos.done === todos.total) return undefined;
   const g = style.glyphs;
   const filled = Math.round((todos.done / todos.total) * CELLS);
-  const progressFg =
-    theme.segments.todo.find((s) => s.name === "progress")?.fg;
+  const progressFg = theme.segments.todo.find((s) => s.name === "progress")?.fg;
   const mini =
     (filled > 0 ? style.paint(progressFg, g.filled.repeat(filled)) : "") +
     (filled < CELLS ? style.dim(g.empty.repeat(CELLS - filled)) : "");

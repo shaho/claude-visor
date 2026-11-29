@@ -1,40 +1,38 @@
-import type { AgentTask, SubagentPayload } from "../stdin.ts";
-import type { RunningTool } from "../transcript.ts";
-import { defaultTheme, type ResolvedTheme, type SegmentTheme } from "../theme.ts";
+import type { RunningTool } from "../running-tool.ts";
+import type { ResolvedTheme, SegmentTheme } from "../theme.ts";
 import { bar, thresholdColor } from "./bar.ts";
 import { visibleLength, type Style } from "./style.ts";
 
 const ROW_BAR_CELLS = 6;
 const MIN_NAME = 8;
 
-// One {"id","content"} JSON line per task (§4.2); a task we can't render is
-// skipped, which leaves Claude Code's default row for it. `agentTool` is the
-// v2 sidecar join (§5.3) — absent (kill switch, no transcript_path) or
-// returning null, every row renders exactly as v0.
-export function renderAgentRows(
-  payload: SubagentPayload,
+export type AgentTaskStatus =
+  "pending" | "running" | "completed" | "failed" | "killed" | "paused";
+
+// What one agent row is drawn from: the part of Claude Code's agent record the
+// row shows. `model` and `contextWindowSize` are absent together while the
+// engine has no model for the agent.
+export interface AgentRowFacts {
+  name: string;
+  status: AgentTaskStatus;
+  model?: string;
+  contextWindowSize?: number;
+  tokenCount: number;
+  startTime: number; // ms since the epoch
+}
+
+// `columns` is the row body's width where the surface measures it; with none
+// the row keeps every segment. `tool` is the agent's running tool, shown last
+// and dropped first.
+export function renderAgentRow(
+  agent: AgentRowFacts,
+  columns: number | undefined,
   style: Style,
   now: Date,
-  agentTool?: (id: string) => RunningTool | null,
-  theme: ResolvedTheme = defaultTheme(),
+  tool: RunningTool | null,
+  theme: ResolvedTheme,
 ): string {
-  const columns = typeof payload.columns === "number" ? payload.columns : 80;
-  return payload.tasks
-    .map((task) => {
-      try {
-        if (!task?.id || typeof task.id !== "string") return undefined;
-        // Fragment only while the official status is running — append-only
-        // sidecars can never show stale activity for finished tasks.
-        const tool =
-          task.status === "running" && agentTool ? agentTool(task.id) : null;
-        const content = row(task, columns, style, now.getTime(), tool, theme);
-        return JSON.stringify({ id: task.id, content });
-      } catch {
-        return undefined;
-      }
-    })
-    .filter((line): line is string => line !== undefined)
-    .join("\n");
+  return row(agent, columns ?? Infinity, style, now.getTime(), tool, theme);
 }
 
 interface RowParts {
@@ -57,20 +55,21 @@ const LEVELS: RowParts[] = [
 ];
 
 function row(
-  task: AgentTask,
+  task: AgentRowFacts,
   columns: number,
   style: Style,
   nowMs: number,
-  tool: RunningTool | null = null,
-  theme: ResolvedTheme = defaultTheme(),
+  tool: RunningTool | null,
+  theme: ResolvedTheme,
 ): string {
-  const name = typeof task.name === "string" ? task.name : "";
+  const name = task.name;
   const fits = (s: string) => visibleLength(s) <= columns;
   const agentSeg = (segName: string) =>
     theme.segments.agents.find((s) => s.name === segName);
 
-  // §5.3: the fragment is the last segment and drops before any v0 segment.
-  if (tool) {
+  // The tool fragment is the last segment and drops before any other one.
+  // Only a running agent shows one, so a finished row never shows stale work.
+  if (tool && task.status === "running") {
     const g = style.glyphs;
     const fragment =
       style.paint(agentSeg("tool")?.fg, g.running) +
@@ -86,11 +85,25 @@ function row(
     if (fits(full)) return full;
     const len = name.length - (visibleLength(full) - columns);
     if (len >= level.minName) {
-      const s = build(task, truncate(name, len, style), level, style, nowMs, theme);
+      const s = build(
+        task,
+        truncate(name, len, style),
+        level,
+        style,
+        nowMs,
+        theme,
+      );
       if (fits(s)) return s;
     }
   }
-  return build(task, truncate(name, 1, style), LEVELS.at(-1)!, style, nowMs, theme);
+  return build(
+    task,
+    truncate(name, 1, style),
+    LEVELS.at(-1)!,
+    style,
+    nowMs,
+    theme,
+  );
 }
 
 function truncate(name: string, len: number, style: Style): string {
@@ -100,7 +113,7 @@ function truncate(name: string, len: number, style: Style): string {
 }
 
 function build(
-  task: AgentTask,
+  task: AgentRowFacts,
   name: string,
   parts: RowParts,
   style: Style,
@@ -117,34 +130,38 @@ function build(
     (parts.gauge ? ` ${gauge(task, style, gaugeSeg)}` : "");
   const segments = [
     head,
-    parts.tokens ? humanTokens(task.tokenCount ?? 0) : undefined,
+    parts.tokens ? humanTokens(task.tokenCount) : undefined,
     parts.elapsed ? elapsed(task.startTime, nowMs) : undefined,
   ];
   return segments.filter((s) => s !== undefined).join(style.sep);
 }
 
 function statusGlyph(
-  status: string | undefined,
+  status: AgentTaskStatus,
   style: Style,
   seg: SegmentTheme,
 ): string {
   const g = style.glyphs;
-  const known: Record<string, string> = {
-    running: style.paint(seg.warn, g.running),
-    completed: style.paint(seg.ok, g.completed),
-    failed: style.paint(seg.critical, g.failed),
-    pending: style.dim(g.pending),
-    queued: style.dim(g.pending),
-    paused: style.dim(g.paused),
-    killed: style.dim(g.killed),
-  };
-  return known[status ?? ""] ?? style.dim(status ?? "?");
+  switch (status) {
+    case "running":
+      return style.paint(seg.warn, g.running);
+    case "completed":
+      return style.paint(seg.ok, g.completed);
+    case "failed":
+      return style.paint(seg.critical, g.failed);
+    case "pending":
+      return style.dim(g.pending);
+    case "paused":
+      return style.dim(g.paused);
+    case "killed":
+      return style.dim(g.killed);
+  }
 }
 
-function gauge(task: AgentTask, style: Style, seg: SegmentTheme): string {
+function gauge(task: AgentRowFacts, style: Style, seg: SegmentTheme): string {
   const size = task.contextWindowSize;
   const tokens = task.tokenCount;
-  if (typeof size !== "number" || size <= 0 || typeof tokens !== "number") {
+  if (size === undefined || size <= 0) {
     const dashes = style.glyphs.naDash.repeat(ROW_BAR_CELLS);
     return `${style.dim(dashes)} ${style.dim("n/a")}`;
   }
@@ -154,7 +171,7 @@ function gauge(task: AgentTask, style: Style, seg: SegmentTheme): string {
 }
 
 function shortModel(model: string | undefined): string | undefined {
-  if (typeof model !== "string" || model === "") return undefined;
+  if (model === undefined || model === "") return undefined;
   return /(fable|opus|sonnet|haiku)/i.exec(model)?.[1]?.toLowerCase() ?? model;
 }
 
@@ -164,13 +181,7 @@ function humanTokens(count: number): string {
     : `${(count / 1_000).toFixed(1)}k`;
 }
 
-function elapsed(
-  startTime: number | string | undefined,
-  nowMs: number,
-): string | undefined {
-  if (startTime === undefined) return undefined;
-  const start = new Date(startTime).getTime();
-  if (Number.isNaN(start)) return undefined;
-  const seconds = Math.max(0, Math.floor((nowMs - start) / 1000));
+function elapsed(startTime: number, nowMs: number): string {
+  const seconds = Math.max(0, Math.floor((nowMs - startTime) / 1000));
   return `${Math.floor(seconds / 60)}m${String(seconds % 60).padStart(2, "0")}s`;
 }

@@ -5,10 +5,10 @@
 # claude-visor
 
 HUD for Claude Code. It renders both the status line and the subagent panel as
-one single product using JSON data provided by Claude Code to statusline, plus
-read-only peeks at the session transcript and todo store for live activity. It
-never uses the network for rendering, and anything it can't read it simply
-leaves out.
+one single product: the status line from the JSON data Claude Code gives it,
+plus read-only peeks at the session transcript and todo store for live activity,
+and the subagent rows from a mod (a hooks module Claude Code loads). It never
+uses the network for rendering, and anything it can't read it simply leaves out.
 
 ```
 Fable 5 high ∴ │ ███░░░░░ 43%/200k │ 5h 62% ⇡9% ⟳2h14m │ 7d 31% ⇣12% │ main claude-visor │ $4.12
@@ -67,22 +67,25 @@ lines silently disappear and everything else keeps rendering.
 ✓ code-reviewer [sonnet] ████░░ 71% │ 48.1k │ 6m02s
 ```
 
-Each row for a particular task has: an icon that denotes its status, the task
-title, the model used in the task, a context gauge that shows the level of
-context in each task on the same scale as the main gauge, the number of tokens
-in use, and the time taken. All the rows have everything found in the panel
-including background bash tasks, workflows, agents that operate remotely, and
-colleagues. If a particular task does not have a model at the time, it is
-displayed as n/a.
+Each subagent and teammate row has: an icon that shows its status, the agent
+type (or a teammate's name), the model, a context gauge on the same scale as the
+main gauge, the number of tokens in use, and the time taken. An agent with no
+model yet shows n/a. Other rows in the panel, such as background bash tasks and
+workflows, keep Claude Code's own look.
 
 While an agent is running, its row also shows the tool it is using at this
-moment (`│ ◐ Read auth.ts` at the end of the row), read from that agent's own
-transcript. The fragment is the first thing dropped on narrow panels, and any
-finished, unreadable, or unknown agent just shows the plain row.
+moment (`│ ◐ Read auth.ts` at the end of the row). The mod sees each tool call
+of the agent as it starts and ends, so nothing is read from disk for it. The
+tool is the first thing dropped on narrow panels, and a finished agent shows the
+plain row.
+
+The rows come from the plugin's hooks module (`hooks/register.ts`), which draws
+Claude Code's `AgentRow` component. The same rows show in the terminal, the
+desktop app and VS Code.
 
 ## Requirements
 
-- Claude Code 2.1.214 or newer
+- Claude Code 2.1.332 or newer (the version the agent rows were tested on)
 - macOS (Apple silicon or Intel) or Linux x64
 - A Nerd Font for the default glyphs; see `CLAUDE_VISOR_ASCII` below if you
   don't have one
@@ -102,22 +105,21 @@ plugin data directory in an atomic move process. The command first creates a
 backup of the `~/.claude/settings.json` with the timestamp and prints it out
 along with the statusLine entry.
 
-There’s no requirement for configuring the agent panel. The plug-in will come up
-with its own default `agentStatusLine` after enabling the plug-in. If you use
-another setting, it will take effect.
+The agent panel needs no setup: it comes with the plugin's mod, which Claude
+Code loads when the plugin is on.
 
 ## Theming
 
-Everything the HUD draws — colors, glyphs, segment order and visibility, on
-all three surfaces — can be themed from a JSON config. No config means the
-exact default look; a broken config never breaks the line, because every
-invalid field falls back to its default individually.
+Everything the HUD draws — colors, glyphs, segment order and visibility, on all
+three surfaces — can be themed from a JSON config. No config means the exact
+default look; a broken config never breaks the line, because every invalid field
+falls back to its default individually.
 
 ![The five built-in presets](presets.png)
 
-Five presets ship in the binary: `nord`, `gruvbox`, `tokyo-night`,
-`rose-pine`, and `minimal` (monochrome except the critical state). Pick one
-by writing the global config:
+Five presets ship in the binary: `nord`, `gruvbox`, `tokyo-night`, `rose-pine`,
+and `minimal` (monochrome except the critical state). Pick one by writing the
+global config:
 
 ```json
 // ~/.claude/claude-visor/config.json
@@ -126,31 +128,31 @@ by writing the global config:
 
 Anything else in the file is a sparse override on top of the preset. A
 project-local `.claude/claude-visor.json` merges over the global file, and
-`CLAUDE_VISOR_THEME=<name>` (or `off`) beats both without touching files.
-Own themes go in `~/.claude/claude-visor/themes/<name>.json`; start one with:
+`CLAUDE_VISOR_THEME=<name>` (or `off`) beats both without touching files. Own
+themes go in `~/.claude/claude-visor/themes/<name>.json`; start one with:
 
 ```
 claude-visor theme nord > ~/.claude/claude-visor/themes/mine.json
 ```
 
-The easiest way in is `/claude-visor:configure` — an interview that edits
-the config for you and uses your live statusline as the preview. To check a
-config by hand, `claude-visor check <file>` prints one `warn:` line per
-field that would be ignored; silence means clean.
+The easiest way in is `/claude-visor:configure` — an interview that edits the
+config for you and uses your live statusline as the preview. To check a config
+by hand, `claude-visor check <file>` prints one `warn:` line per field that
+would be ignored; silence means clean.
 
 ## Commands
 
 - `/claude-visor:setup` sets up the binary and initializes the status line.
 - `/claude-visor:configure` themes the HUD through an interview: pick a base
-  preset, tweak colors/glyphs/segments, watch the live statusline change,
-  keep or revert. Backs up your config before the first change.
+  preset, tweak colors/glyphs/segments, watch the live statusline change, keep
+  or revert. Backs up your config before the first change.
 - `/claude-visor:doctor` identifies the reasons behind the blank HUD in this
   sequence: version of Claude Code, version of binary, path of the settings
   file, workspace trust, disableAllHooks, kill switch, and whether the session
   transcript is readable (the source of the tool/todo lines). It states the
-  first issue and how to resolve it. Theme configs are checked last and
-  never fail doctor — warnings print verbatim, since a broken theme can only
-  restyle the HUD, not blank it.
+  first issue and how to resolve it. Theme configs are checked last and never
+  fail doctor — warnings print verbatim, since a broken theme can only restyle
+  the HUD, not blank it.
 - `/claude-visor:uninstall` deletes the statusLine entry (back it up before
   that) and then informs you to complete it with
   `/plugin uninstall claude-visor`.
@@ -176,30 +178,33 @@ characters. ASCII mode converts all non-ASCII characters to normal characters.
 Fable 5 high = | [###----] 43%/200k | 5h 62% ^7% ~2h14m | git main claude-visor | $4.12
 ```
 
-| Variable                       | Effect                                                       |
-| ------------------------------ | ------------------------------------------------------------ |
-| `CLAUDE_VISOR_DISABLE=1`       | Exit silently before any input or file access, both surfaces |
-| `CLAUDE_VISOR_NO_TRANSCRIPT=1` | Pure v0 output: no tool/todo lines, no agent tool fragments  |
-| `CLAUDE_VISOR_ASCII=1`         | Plain-text glyphs: `[####----]` bars, `^`/`v` deltas         |
-| `CLAUDE_VISOR_THEME`           | `off` disables theming; `<name>` forces that theme, no file  |
-| `NO_COLOR`                     | No color escapes; layout and glyphs unchanged                |
+| Variable                       | Effect                                                         |
+| ------------------------------ | -------------------------------------------------------------- |
+| `CLAUDE_VISOR_DISABLE=1`       | Draw nothing: no status line, and Claude Code's own agent rows |
+| `CLAUDE_VISOR_NO_TRANSCRIPT=1` | Pure v0 output: no tool/todo lines, no agent tool fragments    |
+| `CLAUDE_VISOR_ASCII=1`         | Plain-text glyphs: `[####----]` bars, `^`/`v` deltas           |
+| `CLAUDE_VISOR_THEME`           | `off` disables theming; `<name>` forces that theme, no file    |
+| `NO_COLOR`                     | No color escapes; layout and glyphs unchanged                  |
 
 ## Development
 
 ```
 bun install
-bun test
+bun run test           # the binary's tests (tests/*.spec.ts)
+bun run test:mod       # the mod's tests (hooks/*.test.tsx), run by Claude Code
 bunx tsc --noEmit
 bun run build          # compiles the three release targets into dist/
 ```
 
-The binary reads one JSON payload from stdin and writes one line (or one JSON
-row per task) to stdout, so the whole thing is testable by piping fixtures:
+The binary reads one JSON payload from stdin and writes the status line to
+stdout, so it is testable by piping fixtures:
 
 ```
 cat tests/fixtures/main-full.json | bun src/index.ts
-cat tests/fixtures/agents.json | bun src/index.ts
 ```
+
+To try a change to the mod in a live session, start Claude Code with
+`claude --plugin-dir .` from the repo.
 
 Releases are tag-driven: pushing `vX.Y.Z` builds all three platforms, signs the
 macOS binaries, publishes tarballs with a `SHA256SUMS` file, and fails if the

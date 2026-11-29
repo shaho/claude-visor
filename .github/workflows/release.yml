@@ -33,7 +33,7 @@ jobs:
             fi
           fi
 
-      - run: bun test
+      - run: bun test ./tests
       - run: bunx tsc --noEmit
       - run: bash scripts/build.sh
 

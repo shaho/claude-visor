@@ -1,4 +1,5 @@
-import type { CompletedTool, RunningTool, ToolActivity } from "../transcript.ts";
+import type { RunningTool } from "../running-tool.ts";
+import type { CompletedTool, ToolActivity } from "../transcript.ts";
 import { defaultTheme, type ResolvedTheme } from "../theme.ts";
 import { visibleLength, type Style } from "./style.ts";
 
@@ -17,7 +18,13 @@ export function renderToolLine(
   const fits = (line: string) => visibleLength(line) <= columns;
   // completed is most-recent-first, so dropping oldest = trimming the tail
   for (let keep = completed.length; keep >= 0; keep--) {
-    const line = build(running, completed.slice(0, keep), Infinity, style, theme);
+    const line = build(
+      running,
+      completed.slice(0, keep),
+      Infinity,
+      style,
+      theme,
+    );
     if (fits(line)) return line;
   }
   for (let maxLabel = 16; maxLabel >= 0; maxLabel--) {

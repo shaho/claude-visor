@@ -1,6 +1,8 @@
 // Transcript-only parsing (spec §3–§4): stateless 256KB tail-reads, per-line
 // defensive parse, never throws. Todo state lives in todos.ts, not here.
 
+import { toolLabel, type RunningTool } from "./running-tool.ts";
+
 export interface FsLike {
   statSync(path: string): { size: number };
   openSync(path: string, flags: string): number;
@@ -12,11 +14,6 @@ export interface FsLike {
     position: number,
   ): number;
   closeSync(fd: number): void;
-}
-
-export interface RunningTool {
-  name: string;
-  label: string;
 }
 
 export interface CompletedTool {
@@ -36,18 +33,6 @@ export function turnTools(fs: FsLike, path: string): ToolActivity | null {
   const entries = tailEntries(fs, path);
   if (entries === null) return null;
   return deriveTools(currentTurn(entries));
-}
-
-// The agent's currently-running tool from its sidecar transcript. Sidecars
-// have no turn boundary — the last unmatched tool_use in the window wins.
-export function agentCurrentTool(
-  fs: FsLike,
-  sidecarPath: string,
-): RunningTool | null {
-  const entries = tailEntries(fs, sidecarPath);
-  if (entries === null) return null;
-  const { running } = deriveTools(entries);
-  return running.at(-1) ?? null;
 }
 
 function tailEntries(fs: FsLike, path: string): unknown[] | null {
@@ -124,25 +109,12 @@ function deriveTools(entries: unknown[]): ToolActivity {
   return { running: [...open.values()], completed };
 }
 
-function toolLabel(input: unknown): string {
-  const i = input as Record<string, unknown> | undefined;
-  if (typeof i?.file_path === "string")
-    return i.file_path.split("/").at(-1) ?? "";
-  if (typeof i?.description === "string") return i.description;
-  return "";
-}
-
 if (import.meta.main) {
-  const [path, agentId] = process.argv.slice(2);
+  const [path] = process.argv.slice(2);
   if (!path) {
-    console.error("usage: bun src/transcript.ts <transcript.jsonl> [agentId]");
+    console.error("usage: bun src/transcript.ts <transcript.jsonl>");
     process.exit(1);
   }
   const fs = require("node:fs") as FsLike;
-  const state: Record<string, unknown> = { turnTools: turnTools(fs, path) };
-  if (agentId) {
-    const sidecar = `${path.replace(/\.jsonl$/, "")}/subagents/agent-${agentId}.jsonl`;
-    state["agentCurrentTool"] = agentCurrentTool(fs, sidecar);
-  }
-  console.log(JSON.stringify(state, null, 2));
+  console.log(JSON.stringify({ turnTools: turnTools(fs, path) }, null, 2));
 }

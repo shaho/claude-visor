@@ -2,11 +2,7 @@ import { describe, expect, test } from "bun:test";
 import * as nodeFs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  agentCurrentTool,
-  turnTools,
-  type FsLike,
-} from "../src/transcript.ts";
+import { turnTools, type FsLike } from "../src/transcript.ts";
 
 const fs: FsLike = nodeFs;
 const FIX = join(import.meta.dir, "fixtures", "transcripts");
@@ -52,27 +48,6 @@ describe("turnTools", () => {
 
   test("unreadable path yields null", () => {
     expect(turnTools(fs, join(FIX, "does-not-exist.jsonl"))).toBeNull();
-  });
-});
-
-describe("agentCurrentTool", () => {
-  const sidecars = join(FIX, "session-x", "subagents");
-
-  test("yields the last unmatched tool_use from the sidecar", () => {
-    expect(agentCurrentTool(fs, join(sidecars, "agent-abc123.jsonl"))).toEqual({
-      name: "Read",
-      label: "token.ts",
-    });
-  });
-
-  test("matched-everything sidecar yields null, not an error", () => {
-    expect(
-      agentCurrentTool(fs, join(sidecars, "agent-done999.jsonl")),
-    ).toBeNull();
-  });
-
-  test("missing sidecar yields null", () => {
-    expect(agentCurrentTool(fs, join(sidecars, "agent-nope.jsonl"))).toBeNull();
   });
 });
 

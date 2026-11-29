@@ -2,7 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkConfig, PRESETS, resolveTheme, type ThemeFs } from "../src/theme.ts";
+import {
+  checkConfig,
+  PRESETS,
+  readerFromFs,
+  resolveTheme,
+  type ThemeFs,
+} from "../src/theme.ts";
 
 const ENTRY = join(import.meta.dir, "..", "src", "index.ts");
 
@@ -29,12 +35,12 @@ function fsWith(files: Record<string, string>): ThemeFs {
 }
 
 describe("checkConfig", () => {
-  test("clean file yields no warnings", () => {
+  test("clean file yields no warnings", async () => {
     const fs = fsWith({ "/c.json": JSON.stringify({ theme: "nord" }) });
     expect(checkConfig(fs, "/c.json")).toEqual([]);
   });
 
-  test("one warning per problem, path-labelled", () => {
+  test("one warning per problem, path-labelled", async () => {
     const fs = fsWith({
       "/c.json": JSON.stringify({
         theme: "dracula",
@@ -51,7 +57,7 @@ describe("checkConfig", () => {
     );
   });
 
-  test("missing and malformed files warn instead of erroring", () => {
+  test("missing and malformed files warn instead of erroring", async () => {
     expect(checkConfig(fsWith({}), "/nope.json")).toEqual([
       "/nope.json: file not found",
     ]);
@@ -60,7 +66,7 @@ describe("checkConfig", () => {
     ]);
   });
 
-  test("a theme name resolvable from the user themes dir is not unknown", () => {
+  test("a theme name resolvable from the user themes dir is not unknown", async () => {
     const home = "/home/u";
     const fs = fsWith({
       "/c.json": JSON.stringify({ theme: "mine" }),
@@ -87,7 +93,10 @@ describe("check subcommand", () => {
 
   test("problem file: warn: lines on stderr, still exit 0", async () => {
     const path = `${scratch}/dirty.json`;
-    await Bun.write(path, JSON.stringify({ sparkles: 1, charset: "wingdings" }));
+    await Bun.write(
+      path,
+      JSON.stringify({ sparkles: 1, charset: "wingdings" }),
+    );
     const { code, stdout, stderr } = run(["check", path]);
     expect(code).toBe(0);
     expect(stdout).toBe("");
@@ -100,7 +109,7 @@ describe("check subcommand", () => {
     );
   });
 
-  test("missing file warns, exit 0; no operand is usage error, exit 1", () => {
+  test("missing file warns, exit 0; no operand is usage error, exit 1", async () => {
     const missing = run(["check", "/no/such/file.json"]);
     expect(missing.code).toBe(0);
     expect(missing.stderr).toBe("warn: /no/such/file.json: file not found\n");
@@ -110,18 +119,20 @@ describe("check subcommand", () => {
 });
 
 describe("theme subcommand", () => {
-  test("prints a preset's JSON that round-trips to the identical theme", () => {
+  test("prints a preset's JSON that round-trips to the identical theme", async () => {
     const { code, stdout } = run(["theme", "nord"]);
     expect(code).toBe(0);
     expect(JSON.parse(stdout)).toEqual(PRESETS["nord"]);
     // saved as a user theme, the printed JSON resolves identically to the preset
     const home = "/home/u";
-    const viaFile = resolveTheme({
-      fs: fsWith({ [`${home}/.claude/claude-visor/themes/nord.json`]: stdout }),
+    const viaFile = await resolveTheme({
+      read: readerFromFs(
+        fsWith({ [`${home}/.claude/claude-visor/themes/nord.json`]: stdout }),
+      ),
       env: { HOME: home, CLAUDE_VISOR_THEME: "nord" },
     });
-    const embedded = resolveTheme({
-      fs: fsWith({}),
+    const embedded = await resolveTheme({
+      read: readerFromFs(fsWith({})),
       env: { HOME: home, CLAUDE_VISOR_THEME: "nord" },
     });
     expect(viaFile.warnings).toEqual([]);
@@ -137,7 +148,7 @@ describe("theme subcommand", () => {
     expect(names).toEqual([...Object.keys(PRESETS), "mine"]);
   });
 
-  test("unknown name errors with the built-in list, exit 1", () => {
+  test("unknown name errors with the built-in list, exit 1", async () => {
     const { code, stderr } = run(["theme", "dracula"]);
     expect(code).toBe(1);
     expect(stderr).toContain('unknown theme "dracula"');
@@ -146,9 +157,11 @@ describe("theme subcommand", () => {
 });
 
 describe("stdin mode untouched", () => {
-  test("no subcommand still renders from stdin", () => {
+  test("no subcommand still renders from stdin", async () => {
     const proc = Bun.spawnSync(["bun", ENTRY], {
-      stdin: Buffer.from(JSON.stringify({ model: { display_name: "Fable 5" } })),
+      stdin: Buffer.from(
+        JSON.stringify({ model: { display_name: "Fable 5" } }),
+      ),
       env: { ...process.env, COLUMNS: "80", HOME: "/nonexistent-home" },
     });
     expect(proc.exitCode).toBe(0);

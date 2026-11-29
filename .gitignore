@@ -79,3 +79,5 @@ proposal
 .codegraph
 
 *.bun-build
+# types Claude Code writes beside a mod it loads with --plugin-dir
+.claude-plugin/types/

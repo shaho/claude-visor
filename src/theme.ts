@@ -48,9 +48,25 @@ type SegmentDefault = { name: string } & Partial<Omit<SegmentTheme, "name">>;
 const SEGMENT_DEFAULTS: Record<Surface, SegmentDefault[]> = {
   main: [
     { name: "model", priority: 6, fg: { kind: "sessionTint" }, bold: true },
-    { name: "context", priority: 5, ok: rgb(palette.green), warn: rgb(palette.yellow), critical: rgb(palette.red) },
-    { name: "pace5h", priority: 4, ok: rgb(palette.green), critical: rgb(palette.red) },
-    { name: "pace7d", priority: 2, ok: rgb(palette.green), critical: rgb(palette.red) },
+    {
+      name: "context",
+      priority: 5,
+      ok: rgb(palette.green),
+      warn: rgb(palette.yellow),
+      critical: rgb(palette.red),
+    },
+    {
+      name: "pace5h",
+      priority: 4,
+      ok: rgb(palette.green),
+      critical: rgb(palette.red),
+    },
+    {
+      name: "pace7d",
+      priority: 2,
+      ok: rgb(palette.green),
+      critical: rgb(palette.red),
+    },
     { name: "git", priority: 3 },
     { name: "cost", priority: 1 },
   ],
@@ -58,15 +74,22 @@ const SEGMENT_DEFAULTS: Record<Surface, SegmentDefault[]> = {
     { name: "running", fg: rgb(palette.yellow) },
     { name: "completed", fg: rgb(palette.green) },
   ],
-  todo: [
-    { name: "progress", fg: rgb(palette.green) },
-    { name: "subject" },
-  ],
+  todo: [{ name: "progress", fg: rgb(palette.green) }, { name: "subject" }],
   agents: [
-    { name: "status", ok: rgb(palette.green), warn: rgb(palette.yellow), critical: rgb(palette.red) },
+    {
+      name: "status",
+      ok: rgb(palette.green),
+      warn: rgb(palette.yellow),
+      critical: rgb(palette.red),
+    },
     { name: "name" },
     { name: "model" },
-    { name: "gauge", ok: rgb(palette.green), warn: rgb(palette.yellow), critical: rgb(palette.red) },
+    {
+      name: "gauge",
+      ok: rgb(palette.green),
+      warn: rgb(palette.yellow),
+      critical: rgb(palette.red),
+    },
     { name: "tokens" },
     { name: "elapsed" },
     { name: "tool", fg: rgb(palette.yellow) },
@@ -117,7 +140,11 @@ function slotConfig(s: Slots): Record<string, unknown> {
     segments: {
       main: [
         seg("model", { fg: hex(s.model) }),
-        seg("context", { ok: hex(s.ok), warn: hex(s.warn), critical: hex(s.crit) }),
+        seg("context", {
+          ok: hex(s.ok),
+          warn: hex(s.warn),
+          critical: hex(s.crit),
+        }),
         seg("pace5h", { ok: hex(s.ok), critical: hex(s.crit) }),
         seg("pace7d", { ok: hex(s.ok), critical: hex(s.crit) }),
         seg("git", { fg: hex(s.git) }),
@@ -128,8 +155,16 @@ function slotConfig(s: Slots): Record<string, unknown> {
       ],
       todo: [seg("progress", { fg: hex(s.ok) })],
       agents: [
-        seg("status", { ok: hex(s.ok), warn: hex(s.warn), critical: hex(s.crit) }),
-        seg("gauge", { ok: hex(s.ok), warn: hex(s.warn), critical: hex(s.crit) }),
+        seg("status", {
+          ok: hex(s.ok),
+          warn: hex(s.warn),
+          critical: hex(s.crit),
+        }),
+        seg("gauge", {
+          ok: hex(s.ok),
+          warn: hex(s.warn),
+          critical: hex(s.crit),
+        }),
         seg("tool", { fg: hex(s.warn) }),
       ],
     },
@@ -137,20 +172,62 @@ function slotConfig(s: Slots): Record<string, unknown> {
 }
 
 export const PRESETS: Record<string, Record<string, unknown>> = {
-  nord: slotConfig({ model: [136, 192, 208], ok: [163, 190, 140], warn: [235, 203, 139], crit: [191, 97, 106], git: [129, 161, 193] }),
-  gruvbox: slotConfig({ model: [142, 192, 124], ok: [184, 187, 38], warn: [250, 189, 47], crit: [251, 73, 52], git: [131, 165, 152] }),
-  "tokyo-night": slotConfig({ model: [122, 162, 247], ok: [158, 206, 106], warn: [224, 175, 104], crit: [247, 118, 142], git: [125, 207, 255] }),
-  "rose-pine": slotConfig({ model: [156, 207, 216], ok: [49, 116, 143], warn: [246, 193, 119], crit: [235, 111, 146], git: [196, 167, 231] }),
-  minimal: slotConfig({ model: null, ok: null, warn: null, crit: palette.red, git: null }),
+  "nord": slotConfig({
+    model: [136, 192, 208],
+    ok: [163, 190, 140],
+    warn: [235, 203, 139],
+    crit: [191, 97, 106],
+    git: [129, 161, 193],
+  }),
+  "gruvbox": slotConfig({
+    model: [142, 192, 124],
+    ok: [184, 187, 38],
+    warn: [250, 189, 47],
+    crit: [251, 73, 52],
+    git: [131, 165, 152],
+  }),
+  "tokyo-night": slotConfig({
+    model: [122, 162, 247],
+    ok: [158, 206, 106],
+    warn: [224, 175, 104],
+    crit: [247, 118, 142],
+    git: [125, 207, 255],
+  }),
+  "rose-pine": slotConfig({
+    model: [156, 207, 216],
+    ok: [49, 116, 143],
+    warn: [246, 193, 119],
+    crit: [235, 111, 146],
+    git: [196, 167, 231],
+  }),
+  "minimal": slotConfig({
+    model: null,
+    ok: null,
+    warn: null,
+    crit: palette.red,
+    git: null,
+  }),
 };
 
 // ---- parsing ----
 
 const ANSI16: Record<string, number> = {
-  black: 30, red: 31, green: 32, yellow: 33, blue: 34, magenta: 35,
-  cyan: 36, white: 37, "bright-black": 90, "bright-red": 91,
-  "bright-green": 92, "bright-yellow": 93, "bright-blue": 94,
-  "bright-magenta": 95, "bright-cyan": 96, "bright-white": 97,
+  "black": 30,
+  "red": 31,
+  "green": 32,
+  "yellow": 33,
+  "blue": 34,
+  "magenta": 35,
+  "cyan": 36,
+  "white": 37,
+  "bright-black": 90,
+  "bright-red": 91,
+  "bright-green": 92,
+  "bright-yellow": 93,
+  "bright-blue": 94,
+  "bright-magenta": 95,
+  "bright-cyan": 96,
+  "bright-white": 97,
 };
 
 // undefined = unparseable (caller warns and keeps the lower-layer value);
@@ -174,12 +251,41 @@ function parseColor(v: unknown): ThemeColor | null | undefined {
 }
 
 const TOP_KEYS = new Set(["version", "theme", "charset", "glyphs", "segments"]);
-const SEGMENT_KEYS = new Set(["name", "enabled", "priority", "fg", "bg", "bold", "ok", "warn", "critical", "icon"]);
+const SEGMENT_KEYS = new Set([
+  "name",
+  "enabled",
+  "priority",
+  "fg",
+  "bg",
+  "bold",
+  "ok",
+  "warn",
+  "critical",
+  "icon",
+]);
 const COLOR_KEYS = ["fg", "bg", "ok", "warn", "critical"] as const;
 const GLYPH_KEYS = new Set<string>([
-  "filled", "empty", "barOpen", "barClose", "up", "down", "reset", "branch",
-  "thinking", "sep", "noPct", "running", "completed", "failed", "pending",
-  "paused", "killed", "naDash", "ellipsis", "update", "times",
+  "filled",
+  "empty",
+  "barOpen",
+  "barClose",
+  "up",
+  "down",
+  "reset",
+  "branch",
+  "thinking",
+  "sep",
+  "noPct",
+  "running",
+  "completed",
+  "failed",
+  "pending",
+  "paused",
+  "killed",
+  "naDash",
+  "ellipsis",
+  "update",
+  "times",
 ]);
 const CHARSETS = new Set<string>(["unicode", "ascii", "nerd_font"]);
 
@@ -204,20 +310,25 @@ export function applyConfig(
     if (!TOP_KEYS.has(key)) warn(`unknown key "${key}" ignored`);
   }
   if (raw["version"] !== undefined && raw["version"] !== 1) {
-    warn(`unknown version ${JSON.stringify(raw["version"])}; parsing as version 1`);
+    warn(
+      `unknown version ${JSON.stringify(raw["version"])}; parsing as version 1`,
+    );
   }
   if (raw["charset"] !== undefined) {
     if (typeof raw["charset"] === "string" && CHARSETS.has(raw["charset"])) {
       theme.charset = raw["charset"] as Charset;
     } else {
-      warn(`unknown charset ${JSON.stringify(raw["charset"])}; keeping "${theme.charset}"`);
+      warn(
+        `unknown charset ${JSON.stringify(raw["charset"])}; keeping "${theme.charset}"`,
+      );
     }
   }
   if (raw["glyphs"] !== undefined) {
     if (isObject(raw["glyphs"])) {
       for (const [k, v] of Object.entries(raw["glyphs"])) {
         if (!GLYPH_KEYS.has(k)) warn(`unknown glyph "${k}" ignored`);
-        else if (typeof v !== "string") warn(`glyph "${k}" is not a string; ignored`);
+        else if (typeof v !== "string")
+          warn(`glyph "${k}" is not a string; ignored`);
         else (theme.glyphs as Record<string, string>)[k] = v;
       }
     } else {
@@ -274,7 +385,8 @@ function applySegments(
       else warn(`segment "${seg.name}" enabled is not a boolean; ignored`);
     }
     if (entry["priority"] !== undefined) {
-      if (typeof entry["priority"] === "number") seg.priority = entry["priority"];
+      if (typeof entry["priority"] === "number")
+        seg.priority = entry["priority"];
       else warn(`segment "${seg.name}" priority is not a number; ignored`);
     }
     if (entry["bold"] !== undefined) {
@@ -285,13 +397,19 @@ function applySegments(
       if (entry[key] === undefined) continue;
       const color = parseColor(entry[key]);
       if (color === undefined)
-        warn(`bad color ${JSON.stringify(entry[key])} for ${seg.name}.${key}; ignored`);
+        warn(
+          `bad color ${JSON.stringify(entry[key])} for ${seg.name}.${key}; ignored`,
+        );
       else seg[key] = color;
     }
     if (entry["icon"] !== undefined) {
       const icon = entry["icon"];
       if (icon === null) seg.icon = null;
-      else if (isObject(icon) && typeof icon["plain"] === "string" && typeof icon["nerd"] === "string") {
+      else if (
+        isObject(icon) &&
+        typeof icon["plain"] === "string" &&
+        typeof icon["nerd"] === "string"
+      ) {
         seg.icon = { plain: icon["plain"], nerd: icon["nerd"] };
       } else warn(`segment "${seg.name}" icon is not {plain, nerd}; ignored`);
     }
@@ -338,14 +456,19 @@ export function checkConfig(
       let userTheme = false;
       try {
         if (home) {
-          fs.readFileSync(`${home}/.claude/claude-visor/themes/${name}.json`, "utf8");
+          fs.readFileSync(
+            `${home}/.claude/claude-visor/themes/${name}.json`,
+            "utf8",
+          );
           userTheme = true;
         }
       } catch {
         // fall through to the warning
       }
       if (!userTheme)
-        warnings.push(`${path}: unknown theme "${name}"; falling back to default`);
+        warnings.push(
+          `${path}: unknown theme "${name}"; falling back to default`,
+        );
     }
   }
   applyConfig(defaultTheme(), raw, path, warnings);
@@ -359,27 +482,47 @@ interface Layer {
   label: string;
 }
 
-export function resolveTheme(opts: {
-  fs: ThemeFs;
+// Resolves with the file's text, or undefined when the file does not exist;
+// rejects when it exists but can't be read. Async so a hooks module, which
+// reads files only through Claude Code, resolves the same theme as the binary.
+export type ThemeReader = (path: string) => Promise<string | undefined>;
+
+// The reader over a synchronous fs (the binary's node:fs, tests' fakes).
+export function readerFromFs(fs: ThemeFs): ThemeReader {
+  return async (path) => {
+    try {
+      return fs.readFileSync(path, "utf8");
+    } catch (e) {
+      if ((e as { code?: string })?.code === "ENOENT") return undefined;
+      throw e;
+    }
+  };
+}
+
+export async function resolveTheme(opts: {
+  read: ThemeReader;
   env: Record<string, string | undefined>;
   projectDir?: string;
-}): { theme: ResolvedTheme; warnings: string[] } {
+}): Promise<{ theme: ResolvedTheme; warnings: string[] }> {
   const theme = defaultTheme();
   const warnings: string[] = [];
   const envTheme = opts.env["CLAUDE_VISOR_THEME"];
   if (envTheme === "off") return { theme, warnings };
 
   const home = opts.env["HOME"];
-  const readLayer = (path: string, label: string): Layer | undefined => {
-    let text: string;
+  const readLayer = async (
+    path: string,
+    label: string,
+  ): Promise<Layer | undefined> => {
+    let text: string | undefined;
     try {
-      text = opts.fs.readFileSync(path, "utf8");
-    } catch (e) {
-      // missing is normal and silent; any other read failure gets a warning
-      if ((e as { code?: string })?.code !== "ENOENT")
-        warnings.push(`${label}: unreadable; ignored`);
+      text = await opts.read(path);
+    } catch {
+      warnings.push(`${label}: unreadable; ignored`);
       return undefined;
     }
+    // missing is normal and silent
+    if (text === undefined) return undefined;
     try {
       return { raw: JSON.parse(text), label };
     } catch {
@@ -389,22 +532,34 @@ export function resolveTheme(opts: {
   };
 
   const global = home
-    ? readLayer(`${home}/.claude/claude-visor/config.json`, "global config")
+    ? await readLayer(
+        `${home}/.claude/claude-visor/config.json`,
+        "global config",
+      )
     : undefined;
   const project = opts.projectDir
-    ? readLayer(`${opts.projectDir}/.claude/claude-visor.json`, "project config")
+    ? await readLayer(
+        `${opts.projectDir}/.claude/claude-visor.json`,
+        "project config",
+      )
     : undefined;
 
   // Preset layer: env name wins the *selection*; its fields also apply last
   // (env sits at the top of the precedence chain).
-  const themeLayer = (name: unknown, label: string): Layer | undefined => {
+  const themeLayer = async (
+    name: unknown,
+    label: string,
+  ): Promise<Layer | undefined> => {
     if (name === undefined) return undefined;
     if (typeof name !== "string") {
       warnings.push(`${label}: theme name is not a string; ignored`);
       return undefined;
     }
     const user = home
-      ? readLayer(`${home}/.claude/claude-visor/themes/${name}.json`, `theme "${name}"`)
+      ? await readLayer(
+          `${home}/.claude/claude-visor/themes/${name}.json`,
+          `theme "${name}"`,
+        )
       : undefined;
     if (user) {
       if (isObject(user.raw) && user.raw["theme"] !== undefined) {
@@ -424,10 +579,15 @@ export function resolveTheme(opts: {
   );
   const layers = [
     fileTheme &&
-      themeLayer((fileTheme.raw as Record<string, unknown>)["theme"], fileTheme.label),
+      (await themeLayer(
+        (fileTheme.raw as Record<string, unknown>)["theme"],
+        fileTheme.label,
+      )),
     global,
     project,
-    envTheme !== undefined ? themeLayer(envTheme, "CLAUDE_VISOR_THEME") : undefined,
+    envTheme !== undefined
+      ? await themeLayer(envTheme, "CLAUDE_VISOR_THEME")
+      : undefined,
   ];
   for (const layer of layers) {
     if (layer) applyConfig(theme, layer.raw, layer.label, warnings);

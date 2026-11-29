@@ -16,7 +16,11 @@ const payloadWith = async (transcript: string) => {
   return JSON.stringify({ ...base, transcript_path: join(FIX, transcript) });
 };
 
-function deps(stdin: string, env: Deps["env"] = {}, fs: Deps["fs"] = nodeFs): Deps {
+function deps(
+  stdin: string,
+  env: Deps["env"] = {},
+  fs: Deps["fs"] = nodeFs,
+): Deps {
   return {
     readStdin: () => Promise.resolve(stdin),
     env: { COLORTERM: "truecolor", COLUMNS: "120", ...env },
@@ -49,7 +53,8 @@ describe("tool-activity line end to end", () => {
   test("parallel fixture renders one ◐ segment per running tool", async () => {
     const out = await main(deps(await payloadWith("turn-parallel.jsonl")));
     const line2 = out.split("\n")[1]!;
-    const spinners = line2.split(st.fg(palette.yellow, st.glyphs.running)).length - 1;
+    const spinners =
+      line2.split(st.fg(palette.yellow, st.glyphs.running)).length - 1;
     expect(spinners).toBe(4); // Edit, Bash, Agent, Task
   });
 
@@ -70,7 +75,9 @@ describe("tool-activity line end to end", () => {
     const gPayload = await payloadWith("../garbage.tmp.jsonl");
     const gOut = await main(deps(gPayload));
     nodeFs.rmSync(garbage, { force: true });
-    expect(gOut).toBe(await main(deps(gPayload, { CLAUDE_VISOR_NO_TRANSCRIPT: "1" })));
+    expect(gOut).toBe(
+      await main(deps(gPayload, { CLAUDE_VISOR_NO_TRANSCRIPT: "1" })),
+    );
   });
 
   test("kill switch does zero transcript I/O", async () => {
@@ -118,7 +125,9 @@ describe("width pressure", () => {
   });
 
   test("empty activity renders no line", () => {
-    expect(renderToolLine({ running: [], completed: [] }, 80, st)).toBeUndefined();
+    expect(
+      renderToolLine({ running: [], completed: [] }, 80, st),
+    ).toBeUndefined();
   });
 });
 

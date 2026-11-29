@@ -1,1 +1,8 @@
-{"id": "4", "subject": "Render the todo line", "description": "redacted", "status": "pending", "blocks": [], "blockedBy": []}
+{
+  "id": "4",
+  "subject": "Render the todo line",
+  "description": "redacted",
+  "status": "pending",
+  "blocks": [],
+  "blockedBy": []
+}

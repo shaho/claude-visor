@@ -5,7 +5,11 @@ import {
   paceDelta,
   SEVEN_DAY_SECONDS,
 } from "../pace.ts";
-import { defaultTheme, type ResolvedTheme, type SegmentTheme } from "../theme.ts";
+import {
+  defaultTheme,
+  type ResolvedTheme,
+  type SegmentTheme,
+} from "../theme.ts";
 import { bar, emptyBar, thresholdColor } from "./bar.ts";
 import { visibleLength, type Style } from "./style.ts";
 
@@ -27,23 +31,50 @@ export function renderMainLine(
   const nowSeconds = Math.floor(now.getTime() / 1000);
   const maxCells = columns >= 120 ? 14 : 8;
 
-  type SegmentFn = (seg: SegmentTheme, cells: number, dropRepo: boolean) => string | undefined;
+  type SegmentFn = (
+    seg: SegmentTheme,
+    cells: number,
+    dropRepo: boolean,
+  ) => string | undefined;
   const RENDERERS: Record<string, SegmentFn> = {
     model: (seg) => modelSegment(payload, style, updateAvailable, seg),
     context: (seg, cells) => contextSegment(payload, cells, style, seg),
     pace5h: (seg) =>
-      rateLimitSegment("5h", payload.rate_limits?.five_hour, FIVE_HOUR_SECONDS, nowSeconds, true, style, seg),
+      rateLimitSegment(
+        "5h",
+        payload.rate_limits?.five_hour,
+        FIVE_HOUR_SECONDS,
+        nowSeconds,
+        true,
+        style,
+        seg,
+      ),
     pace7d: (seg) =>
-      rateLimitSegment("7d", payload.rate_limits?.seven_day, SEVEN_DAY_SECONDS, nowSeconds, false, style, seg),
-    git: (seg, _cells, dropRepo) => gitSegment(payload, branch, dropRepo, style, seg),
+      rateLimitSegment(
+        "7d",
+        payload.rate_limits?.seven_day,
+        SEVEN_DAY_SECONDS,
+        nowSeconds,
+        false,
+        style,
+        seg,
+      ),
+    git: (seg, _cells, dropRepo) =>
+      gitSegment(payload, branch, dropRepo, style, seg),
     cost: (seg) => costSegment(payload, style, seg),
   };
 
-  const active = theme.segments.main.filter((s) => s.enabled && RENDERERS[s.name]);
+  const active = theme.segments.main.filter(
+    (s) => s.enabled && RENDERERS[s.name],
+  );
 
   // Segment isolation: one failing segment drops out, the rest still print —
   // the platform blanks the whole line on a crash, so never let one escape.
-  const build = (segs: SegmentTheme[], cells: number, dropRepo: boolean): string[] =>
+  const build = (
+    segs: SegmentTheme[],
+    cells: number,
+    dropRepo: boolean,
+  ): string[] =>
     segs
       .map((seg) =>
         guarded(() => {

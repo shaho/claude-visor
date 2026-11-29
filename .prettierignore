@@ -1,0 +1,2 @@
+# deliberately invalid JSON: the todo reader must skip it
+tests/fixtures/todo-home/.claude/tasks/sess-mixed/bad.json

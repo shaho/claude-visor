@@ -221,7 +221,13 @@ describe("segment isolation", () => {
       },
       context_window: { used_percentage: 43, context_window_size: 200_000 },
     } as MainPayload;
-    const out = renderMainLine(payload, 80, new Date(NOW * 1000), undefined, st);
+    const out = renderMainLine(
+      payload,
+      80,
+      new Date(NOW * 1000),
+      undefined,
+      st,
+    );
     expect(out).toContain("Fable 5");
     expect(out).toContain("43%");
     expect(out).not.toContain("$");
@@ -275,22 +281,17 @@ describe("update marker", () => {
     ]);
   });
 
-  test("subagent surface never reads the marker", async () => {
-    let called = false;
-    await main({
-      ...deps(await fixture("agents")),
-      fileExists: () => ((called = true), false),
-    });
-    expect(called).toBe(false);
-  });
-
   test("render path contains no network calls", async () => {
     const glob = new Bun.Glob("**/*.ts");
-    for await (const file of glob.scan(new URL("../src/", import.meta.url).pathname)) {
+    for await (const file of glob.scan(
+      new URL("../src/", import.meta.url).pathname,
+    )) {
       const source = await Bun.file(
         new URL(`../src/${file}`, import.meta.url),
       ).text();
-      expect(source).not.toMatch(/fetch\(|XMLHttpRequest|WebSocket|node:http|node:net|curl/);
+      expect(source).not.toMatch(
+        /fetch\(|XMLHttpRequest|WebSocket|node:http|node:net|curl/,
+      );
     }
   });
 });
